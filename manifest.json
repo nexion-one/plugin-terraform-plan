@@ -1,0 +1,108 @@
+{
+  "identifier": "com.nexion.community.terraform-plan",
+  "name": "Terraform Plan",
+  "version": "0.3.0",
+  "description": "Readable visualization of `terraform plan` / `tofu plan` output: per-action summary (create / update / delete / replace), per-resource detail in the sidebar, and an interactive Excalidraw architecture diagram with dependency arrows.",
+  "author": "Nexion Community",
+  "main": "main.js",
+  "icon": "icon.png",
+  "activationEvents": ["onStartup"],
+  "contributes": {
+    "tools": [
+      {
+        "id": "terraform.plan",
+        "displayName": "TF Plan",
+        "tooltip": "Run terraform/tofu plan and show a visual summary",
+        "systemIcon": "cube.transparent",
+        "action": "terraform.plan.run"
+      }
+    ],
+    "commands": [
+      { "id": "terraform.plan.run",     "title": "Terraform: Run Plan (visual)" },
+      { "id": "terraform.plan.analyze", "title": "Terraform: Analyze Last Plan File" },
+      { "id": "terraform.plan.showDetails", "title": "Terraform: Show Last Plan Details" },
+      { "id": "terraform.plan.showCanvas", "title": "Terraform: Show Architecture Canvas" }
+    ],
+    "sidebarPanels": [
+      { "id": "terraform.plan.panel", "title": "TF Plan", "icon": "cube.transparent", "scope": "project" }
+    ]
+  },
+  "preferences": {
+    "title": "Terraform Plan",
+    "description": "Configure how the plugin runs terraform/tofu plan and renders its output.",
+    "sections": [
+      {
+        "label": "Plan command",
+        "fields": [
+          {
+            "type": "text",
+            "content": "The plugin executes this command in a floating terminal. It must write a binary plan file to the path passed via ${PLAN_FILE} — the plugin then reads that file (via `terraform/tofu show -json`) to render the summary and architecture canvas.\n\nPlaceholders:\n• ${PLAN_FILE} — resolved to the value of the `Plan file` setting below (default `.nexion.tfplan`).\n• ${ENV_VAR} / $ENV_VAR — expanded from your login shell environment.\n\nThe default command works for a standard `terraform` installation. Change it to fit your setup — for example, replace `terraform` with `tofu`, or swap in a wrapper like Terragrunt, Atmos, or a Make target."
+          },
+          {
+            "type": "multiline",
+            "key": "planCommand",
+            "label": "Command",
+            "default": "terraform plan -out=${PLAN_FILE} -no-color",
+            "placeholder": "terraform plan -out=${PLAN_FILE} -no-color",
+            "description": "Examples:\n  terraform plan -out=${PLAN_FILE} -no-color -var-file=prod.tfvars\n  tofu plan -out=${PLAN_FILE} -no-color\n  terragrunt run-all plan -out=${PLAN_FILE}\n  make plan PLAN_OUT=${PLAN_FILE}"
+          }
+        ]
+      },
+      {
+        "label": "Execution",
+        "fields": [
+          {
+            "type": "string",
+            "key": "binary",
+            "label": "Binary",
+            "default": "auto",
+            "description": "Binary to use: 'auto' (prefer tofu, fallback terraform), 'terraform', or 'tofu'."
+          },
+          {
+            "type": "string",
+            "key": "planFile",
+            "label": "Plan file",
+            "default": ".nexion.tfplan",
+            "description": "Filename (relative to project root) used to save the plan. Env vars in the value are expanded from your login shell and from .env / .env.local in the project root (local files take precedence)."
+          },
+          {
+            "type": "string",
+            "key": "showCommand",
+            "label": "Show command",
+            "default": "",
+            "description": "Custom shell command that emits the plan JSON to stdout. Use ${PLAN_FILE}. Defaults to '<binary> show -json ${PLAN_FILE}'. Useful for wrappers like Terragrunt ('terragrunt show -json ${PLAN_FILE}')."
+          }
+        ]
+      },
+      {
+        "label": "Canvas",
+        "fields": [
+          {
+            "type": "boolean",
+            "key": "openCanvas",
+            "label": "Open canvas",
+            "default": true,
+            "description": "After analyzing a plan, open an Excalidraw canvas diagramming the resource changes (grouped by module, colored by action)."
+          },
+          {
+            "type": "string",
+            "key": "canvasFile",
+            "label": "Canvas file",
+            "default": ".nexion.tfplan.excalidraw",
+            "description": "Filename (relative to project root) used for the generated architecture diagram."
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": [
+    "terminal.send",
+    "terminal.read",
+    "process.spawn",
+    "filesystem.read",
+    "filesystem.write",
+    "canvas.read",
+    "canvas.write",
+    "canvas.dialog"
+  ]
+}
